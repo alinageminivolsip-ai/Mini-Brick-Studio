@@ -1,0 +1,55 @@
+@font-face {
+  font-family:Roboto;
+  src:url("./fonts/roboto-variable.ttf") format("truetype");
+  font-weight:100 900;
+  font-display:swap;
+}
+body#miglickStudio.guided {
+  --ui-radius:8px;
+  --ui-gutter:clamp(16px,2.5vw,32px);
+  font-family:Roboto,Arial,sans-serif !important;
+}
+body#miglickStudio.guided :is(button,input,select,textarea,summary,.btn,.guided-price,.person-name-dialog,.simple-quick,.modal) {
+  font-family:Roboto,Arial,sans-serif !important;
+}
+body#miglickStudio.guided :is(button,input,select,textarea,.btn,.person-select,.person-add,.frame-bg-thumb) {
+  border-radius:var(--ui-radius) !important;
+}
+body#miglickStudio.guided :is(.swatch-btn,.board-color-btn,.icecream-color-btn) { border-radius:50% !important; }
+body#miglickStudio.guided .workspace { padding-inline:var(--ui-gutter) !important;gap:24px !important; }
+body#miglickStudio.guided .panel.editor,
+body#miglickStudio.guided .editor-footer { background:var(--soft) !important;box-shadow:none !important;border-radius:0 !important; }
+body#miglickStudio.guided .panel.editor { border:0 !important; }
+body#miglickStudio.guided #flowNav { padding-inline:var(--ui-gutter) !important;border-bottom:1px solid var(--line);gap:8px !important; }
+body#miglickStudio.guided #flowNav button {
+  background:none !important;
+  border:0 !important;
+  border-bottom:2px solid transparent !important;
+  border-radius:0 !important;
+}
+body#miglickStudio.guided #flowNav button[aria-pressed=true] { border-bottom-color:#8d283f !important; }
+body#miglickStudio.guided .studio-collage-tools { padding-inline:var(--ui-gutter);padding-top:8px; }
+body#miglickStudio.guided .viewer > #undoBtn {
+  position:absolute;
+  top:8px;
+  left:12px;
+  z-index:5;
+  min-height:44px;
+  background:#faf9f6 !important;
+  padding-inline:10px !important;
+  font-size:13px !important;
+}
+body#miglickStudio.guided .viewer > #undoBtn:disabled { opacity:.5; }
+body#miglickStudio.guided .editor-footer :is(#studioNext,.immersive-done) { min-height:44px;white-space:nowrap; }
+@media (max-width:767px) {
+  body#miglickStudio.guided .workspace { padding-inline:0 !important;gap:0 !important; }
+  body#miglickStudio.guided .topbar,
+  body#miglickStudio.guided .editor-footer { padding-inline:var(--ui-gutter) !important; }
+  body#miglickStudio.guided .editor-footer { z-index:100 !important; }
+  body#miglickStudio.guided:not(.keyboard-open) .workspace {
+    padding-bottom:calc(112px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  body#miglickStudio.immersive-editing .editor-footer :is(.guided-price,.guided-footer-actions) { display:none !important; }
+  body#miglickStudio.immersive-editing .immersive-done { width:100%; }
+  body#miglickStudio.guided :is(input:not([type=range]),textarea,select) { font-size:16px !important; }
+}

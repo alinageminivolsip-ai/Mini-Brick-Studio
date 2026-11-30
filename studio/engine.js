@@ -543,10 +543,10 @@ function accVars(id,side='right'){
 function getPersonAccessories(person){
   const left=person.leftAccessory||'';
   const right=person.rightAccessory||person.accessory||'';
-  return {
-    left:isBodyAccessory(left)?'':left,
-    right:isBodyAccessory(right)?'':right
-  };
+  // Bags use the accessory layer with shoulder coordinates, even though
+  // the catalog keeps them out of the hand-only choices.
+  const layer = id => !isBodyAccessory(id) || isBagAccessory(id) ? id : '';
+  return {left:layer(left), right:layer(right)};
 }
 const steps=[{key:'skin',num:'01',title:'Лицо',focus:'focus-skin'},{key:'hair',num:'02',title:'Волосы',focus:'focus-hair'},{key:'torso',num:'03',title:'Одежда',focus:'focus-torso'},{key:'legs',num:'04',title:'Ноги',focus:'focus-legs'},{key:'accessory',num:'05',title:'Детали',focus:'focus-accessory'},{key:'frame',num:'06',title:'Рамка',focus:'focus-full'}];
 const storeKey='mb_v4_people';
@@ -728,12 +728,13 @@ function save(){
   saveFrameText();
 }
 function snap(){undo.push(JSON.stringify({people,active,step,frame,frameBgData,frameBgScale,framePresetBg,frameMobileDrop,frameTexts,activeFrameTextId,currentDraftStarted}));currentDraftStarted=true;if(undo.length>20)undo.shift()}
-function restore(){
+function restore({keepSection=false} = {}){
   const r=undo.pop();if(!r)return;
   const d=JSON.parse(r);
   currentDraftStarted=d.currentDraftStarted!==false;
-  people=d.people;active=d.active;step=d.step;frame=d.frame;
+  people=d.people;active=d.active;if(!keepSection)step=d.step;frame=d.frame;
   frameBgData=d.frameBgData;frameBgScale=d.frameBgScale;
+  draftStorage.setItem('mb_frame_bg_scale',frameBgScale);
   framePresetBg=d.framePresetBg||'none';frameMobileDrop=d.frameMobileDrop||'0';
   if(Array.isArray(d.frameTexts))frameTexts=d.frameTexts;
   activeFrameTextId=d.activeFrameTextId || (frameTexts[0]?.id || '');
@@ -1409,7 +1410,7 @@ if(step==='frame'){
     }
     m.classList.add('open');
   };
-  bgInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{frameBgData=r.result;framePresetBg='none';draftStorage.setItem('mb_frame_bg',frameBgData);draftStorage.setItem('mb_frame_preset_bg',framePresetBg);sync()};r.readAsDataURL(f)};
+  bgInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{snap();frameBgData=r.result;framePresetBg='none';draftStorage.setItem('mb_frame_bg',frameBgData);draftStorage.setItem('mb_frame_preset_bg',framePresetBg);sync()};r.readAsDataURL(f)};
   bgScale.oninput=e=>{frameBgScale=e.target.value;draftStorage.setItem('mb_frame_bg_scale',frameBgScale);updateFrameBackground()};
   addFrameToCartBtn.onclick=()=>{
     addCurrentFrameToCart();

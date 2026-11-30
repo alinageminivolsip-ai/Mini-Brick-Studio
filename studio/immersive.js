@@ -15,7 +15,23 @@ immersiveDone.type = 'button';
 immersiveDone.className = 'immersive-done';
 immersiveDone.textContent = 'Готово';
 immersiveDone.hidden = true;
-el('cartBtn').before(immersiveDone);
+document.querySelector('.editor-footer').append(immersiveDone);
+const undoControl = el('undoBtn');
+undoControl.textContent = '↶ Отменить';
+undoControl.setAttribute('aria-label', 'Отменить последнее изменение');
+el('viewer').prepend(undoControl);
+undoControl.onclick = () => restore({keepSection: true});
+
+// Capture the previous value before the range handler changes the draft.
+const pendingRanges = new WeakSet();
+el('editorBody').addEventListener('input', event => {
+  const range = event.target;
+  if (!range.matches('#bgScale, #printScale, #frameTextSizeSlider') || pendingRanges.has(range)) return;
+  pendingRanges.add(range);
+  snap();
+  undoControl.disabled = false;
+}, true);
+el('editorBody').addEventListener('change', event => pendingRanges.delete(event.target), true);
 
 function setImmersiveCamera(pose, motion = true, onComplete) {
   if (motion && !onComplete && immersiveTarget?.zoom === pose.zoom && immersiveTarget.offset === pose.offset) return;

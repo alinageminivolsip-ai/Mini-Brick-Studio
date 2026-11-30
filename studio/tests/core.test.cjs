@@ -30,3 +30,14 @@ test('every shipped asset path exists and startup avoids network probes',()=>{
  assert.ok(paths.length>40);for(const p of paths){assert.ok(fs.existsSync(p),p);assert.notEqual(fs.readFileSync(p).subarray(0,4).toString(),'8BPS',p)}
  assert.match(code,/function exists\(src\)\{return Promise.resolve/);
 });
+
+test('a selected shoulder bag reaches the shared accessory renderer', () => {
+ const scope = {
+  isBagAccessory: id => id === 'bag',
+  isBodyAccessory: id => ['bag', 'skate', 'costume'].includes(id)
+ };
+ vm.createContext(scope);
+ vm.runInContext(code.slice(code.indexOf('function getPersonAccessories('), code.indexOf('const steps=')), scope);
+ assert.equal(vm.runInContext('getPersonAccessories({rightAccessory:"bag"}).right', scope), 'bag');
+ assert.equal(vm.runInContext('getPersonAccessories({rightAccessory:"skate"}).right', scope), '');
+});

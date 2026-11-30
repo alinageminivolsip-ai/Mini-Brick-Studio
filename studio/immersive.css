@@ -16,8 +16,7 @@
   body#miglickStudio.immersive-editing .preview-actions,
   body#miglickStudio.immersive-editing .hero-zoom-label,
   body#miglickStudio.immersive-editing #previewName,
-  body#miglickStudio.immersive-editing .editor-heading,
-  body#miglickStudio.immersive-editing .editor-footer {
+  body#miglickStudio.immersive-editing .editor-heading {
     display:none !important;
   }
   body#miglickStudio.immersive-editing #viewer {
