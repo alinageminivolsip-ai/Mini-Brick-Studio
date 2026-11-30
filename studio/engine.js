@@ -1378,12 +1378,11 @@ if(step==='frame'){
       <button class="btn ghost" id="clearFrameText" style="margin-top:4px">✕ Удалить выбранный текст</button>
     </div>
   `;
-  editorBody.querySelectorAll('[data-frame-color]').forEach(b=>b.onclick=()=>{snap();frame=b.dataset.frameColor+'-'+size;invalidateFramePreviewBase();sync();});
-  editorBody.querySelectorAll('[data-frame-size]').forEach(b=>b.onclick=()=>{
-    snap();
-    frame=(isBlack?'black':'white')+'-'+b.dataset.frameSize;
-    invalidateFramePreviewBase();
-    sync();
+  editorBody.querySelectorAll('[data-frame-color]').forEach(button => {
+    button.onclick = () => changeFrame(button.dataset.frameColor, size);
+  });
+  editorBody.querySelectorAll('[data-frame-size]').forEach(button => {
+    button.onclick = () => changeFrame(isBlack ? 'black' : 'white', button.dataset.frameSize);
   });
   editorBody.querySelectorAll('[data-frame-bg]').forEach(b=>b.onclick=()=>{
     snap();
@@ -1551,6 +1550,15 @@ if(step==='frame'){
 }
 function goNextStep(){const i=steps.findIndex(s=>s.key===step);const nextKey=steps[Math.min(i+1,steps.length-1)].key;if(nextKey==='frame'){enterFrameMode()}else{step=nextKey;sync()}window.scrollTo({top:0,behavior:'smooth'})}
 function goPrevStep(){const i=steps.findIndex(s=>s.key===step);if(i<=0)return;step=steps[i-1].key;sync();window.scrollTo({top:0,behavior:'smooth'})}
+function changeFrame(color, size) {
+  const next = color + '-' + size;
+  if (frame === next) return;
+  snap();
+  frame = next;
+  invalidateFramePreviewBase();
+  sync();
+}
+
 function frameType(){if(frame.includes('small'))return'small';if(frame.includes('square'))return'square';return'big'}
 const SNAP_THRESHOLD=4;
 const FRAME_SIZES={

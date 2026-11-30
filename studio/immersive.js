@@ -120,7 +120,7 @@ immersiveDone.onclick = () => {
     immersiveEditing = false;
     simpleOpen('frame');
     requestAnimationFrame(() => { applyFrameBoxSize(); renderFrame(); });
-    el('flowNav').querySelector('[data-category=frame]')?.focus({preventScroll:true});
+    if (keyboardMode) el('previewSizes').focus({preventScroll:true});
   });
 };
 document.addEventListener('keydown', event => {

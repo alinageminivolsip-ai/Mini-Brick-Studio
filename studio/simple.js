@@ -1,14 +1,99 @@
 /* Visual shell over the existing draft, renderer and cart. */
 const simpleCategories = [
   ['heroes', 'Герои', '<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>'],
-  ['frame', 'Рамка', '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/>'],
   ['background', 'Фон', '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="15.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 2-2 7 6"/>'],
   ['text', 'Текст', '<path d="M5 7V5h14v2M12 5v14m-4 0h8"/>'],
   ['details', 'Детали', '<path d="M12 3c0 6 3 9 9 9-6 0-9 3-9 9 0-6-3-9-9-9 6 0 9-3 9-9Z"/>']
 ];
 const simpleSizes = [
-  ['small', 'M', '16,5 × 21,5'], ['square', 'L', '21,5 × 21,5'], ['big', 'XL', '21,5 × 30,5']
+  ['small', 'M'], ['square', 'L'], ['big', 'XL']
 ];
+const frameControls = el('frameControls');
+const placementButton = document.createElement('button');
+placementButton.type = 'button';
+placementButton.textContent = 'Расположение';
+placementButton.id = 'previewPlacement';
+placementButton.onclick = () => goFlow(2);
+el('previewZoom').after(placementButton);
+const frameSizeName = size => frames.find(item => item.id === 'white-' + size).name;
+const selectedFrameColor = () => frame.startsWith('black-') ? 'black' : 'white';
+
+for (const button of frameControls.querySelectorAll('[data-preview-color]')) {
+  button.onclick = () => changeFrame(button.dataset.previewColor, frameType());
+}
+const sizeWheel = el('previewSizes');
+const sizeOptions = [];
+for (const [size] of simpleSizes) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.previewSize = size;
+  button.textContent = frameSizeName(size);
+  button.setAttribute('aria-label', frameSizeName(size) + ' см');
+  button.onclick = () => changeFrame(selectedFrameColor(), size);
+  button.tabIndex = -1;
+  sizeOptions.push(button);
+  sizeWheel.append(button);
+}
+
+function sizeOffset(button) {
+  return button.offsetTop - sizeOptions[0].offsetTop;
+}
+
+function centerFrameSize() {
+  const current = sizeOptions.find(button => button.dataset.previewSize === frameType());
+  sizeWheel.scrollTop = sizeOffset(current);
+}
+
+function nearestFrameSize() {
+  return sizeOptions.filter(button => !button.disabled).reduce((nearest, button) =>
+    !nearest || Math.abs(sizeOffset(button) - sizeWheel.scrollTop) < Math.abs(sizeOffset(nearest) - sizeWheel.scrollTop)
+      ? button : nearest, null);
+}
+
+function settleFrameSize() {
+  if (!sizeWheel.clientHeight) return;
+  const next = nearestFrameSize();
+  if (!next) return;
+  changeFrame(selectedFrameColor(), next.dataset.previewSize);
+  centerFrameSize();
+}
+
+let sizeScrollDelay;
+sizeWheel.addEventListener('scroll', () => {
+  const centered = nearestFrameSize();
+  for (const button of sizeOptions) button.classList.toggle('wheel-current', button === centered);
+  if (!('onscrollend' in sizeWheel)) {
+    clearTimeout(sizeScrollDelay);
+    sizeScrollDelay = setTimeout(settleFrameSize, 160);
+  }
+});
+sizeWheel.addEventListener('scrollend', settleFrameSize);
+sizeWheel.addEventListener('keydown', event => {
+  const direction = {ArrowDown:1, ArrowUp:-1}[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  const index = sizeOptions.findIndex(button => button.dataset.previewSize === frameType());
+  const next = sizeOptions[index + direction];
+  if (next && !next.disabled) next.click();
+});
+new ResizeObserver(centerFrameSize).observe(sizeWheel);
+
+function updateFrameControls() {
+  for (const button of frameControls.querySelectorAll('[data-preview-color]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.previewColor === selectedFrameColor()));
+  }
+  for (const button of sizeOptions) {
+    const size = button.dataset.previewSize;
+    const capacity = GuidedProduct.capacity[size];
+    button.setAttribute('aria-pressed', String(size === frameType()));
+    button.classList.toggle('wheel-current', size === frameType());
+    button.disabled = people.length > capacity;
+    button.title = button.disabled ? 'До ' + capacity + ' фигурок' : '';
+  }
+  sizeWheel.setAttribute('aria-label', 'Размер рамки, ' + frameSizeName(frameType()) + ' см. Используйте стрелки вверх и вниз');
+  centerFrameSize();
+}
+
 let simpleCategory = 'heroes';
 const simpleRender = renderEditor;
 const simpleChrome = updateStudioChrome;
@@ -102,14 +187,10 @@ renderEditor = function () {
   if (flow === 2) {
     body.querySelector('#frameBgGrid')?.remove();
     body.querySelectorAll('.section-title').forEach(node => {
-      if (node.textContent.includes('Фон')) node.remove();
+      if (['Рамка', 'Фон', 'Фон рамки'].includes(node.textContent.trim())) node.remove();
     });
-    for (const [id, name, size] of simpleSizes) {
-      const card = body.querySelector('[data-frame-size="' + id + '"]');
-      const label = card?.querySelector('.frame-size-label');
-      if (label) label.textContent = name + ' · ' + size;
-      if (card) card.disabled = people.length > GuidedProduct.capacity[id];
-    }
+    body.querySelector('.frame-row')?.remove();
+    body.querySelector('.frame-size-grid')?.remove();
   }
   if (flow === 3) {
     body.querySelector('.detail-tabs')?.remove();
@@ -152,6 +233,8 @@ renderEditor = function () {
 
 updateStudioChrome = function () {
   simpleChrome();
+  updateFrameControls();
+  placementButton.hidden = flow === 2;
   const category = flow === 1 ? (step === 'accessory' ? 'details' : 'heroes') :
     flow === 2 ? 'frame' : flow === 3 ? (detailTab === 'photo' ? 'background' : 'text') : null;
   el('characterTabs').querySelector('[data-part-tab=accessory]')?.remove();
@@ -165,7 +248,7 @@ updateStudioChrome = function () {
     button.onclick = () => simpleOpen(button.dataset.category);
   });
   el('editorHeading').textContent = flow === 4 ? 'Перед добавлением' :
-    simpleCategories.find(([id]) => id === category)?.[1] || 'Редактор';
+    category === 'frame' ? 'Композиция' : simpleCategories.find(([id]) => id === category)?.[1] || 'Редактор';
   el('editorDescription').textContent = '';
   el('stepCounter').textContent = '';
   el('studioPrev').hidden = flow !== 4;
@@ -255,10 +338,10 @@ function quickRender() {
       }).setAttribute('aria-label', 'Количество фигурок: ' + count);
     }
   } else if (quickStep === 1) {
-    for (const [id, name, size] of simpleSizes) {
+    for (const [id, name] of simpleSizes) {
       const visual = document.createElement('span');
       visual.className = 'simple-size ' + id;
-      const button = option(options, name + ' · ' + size + ' см', () => {
+      const button = option(options, name + ' · ' + frameSizeName(id) + ' см', () => {
         quickSize = id;
         quickStep = 2;
         quickRender();
