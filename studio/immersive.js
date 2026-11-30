@@ -17,7 +17,8 @@ immersiveDone.textContent = 'Готово';
 immersiveDone.hidden = true;
 document.querySelector('.editor-footer').append(immersiveDone);
 const undoControl = el('undoBtn');
-undoControl.textContent = '↶ Отменить';
+undoControl.textContent = '↶';
+undoControl.title = 'Отменить последнее изменение';
 undoControl.setAttribute('aria-label', 'Отменить последнее изменение');
 el('viewer').prepend(undoControl);
 undoControl.onclick = () => restore({keepSection: true});
@@ -87,7 +88,7 @@ updateStudioChrome = function () {
   const enabled = immersiveMobile.matches && immersiveEditing && flow === 1;
   document.body.classList.toggle('immersive-mobile', immersiveMobile.matches);
   document.body.classList.toggle('immersive-editing', enabled);
-  immersiveDone.hidden = !enabled;
+  immersiveDone.hidden = flow !== 1;
   if (!enabled) return;
   el('characterTabs').hidden = false;
   if (!el('characterTabs').querySelector('[data-part-tab=accessory]')) {
@@ -119,6 +120,7 @@ immersiveDone.onclick = () => {
   setImmersiveCamera({zoom:1, offset:0}, true, () => {
     immersiveEditing = false;
     simpleOpen('frame');
+    window.scrollTo({top:0,behavior:'instant'});
     requestAnimationFrame(() => { applyFrameBoxSize(); renderFrame(); });
     if (keyboardMode) el('previewSizes').focus({preventScroll:true});
   });

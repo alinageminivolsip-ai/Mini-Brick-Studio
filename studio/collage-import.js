@@ -8,13 +8,19 @@ toolbar.className = 'studio-collage-tools';
 const link = document.createElement('a');
 link.className = 'btn ghost';
 link.href = collagePage;
-link.textContent = 'Помочь с оформлением · Коллаж';
+link.textContent = 'Создать коллаж';
+link.onclick = async event => {
+  event.preventDefault();
+  await window.miglikStorage.pending;
+  if (window.miglikStorage.failed) return notify('Черновик не сохранён. Проверьте свободное место.');
+  location.assign(link.href);
+};
 toolbar.append(link);
 const status = document.createElement('span');
 status.setAttribute('role', 'status');
 toolbar.append(status);
-document.querySelector('.workspace')?.before(toolbar);
-if (!toolbar.isConnected) document.body.append(toolbar);
+document.getElementById('collageToolsHost').append(toolbar);
+if (id) simpleOpen('background');
 
 function background(data, preset, scale) {
   frameBgData = data;

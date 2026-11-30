@@ -1392,23 +1392,7 @@ if(step==='frame'){
     draftStorage.setItem('mb_frame_preset_bg',framePresetBg);
     sync();
   });
-  document.getElementById('customSizeBtn').onclick=()=>{
-    let m=document.getElementById('customSizeModal');
-    if(!m){
-      m=document.createElement('div');m.id='customSizeModal';m.className='modal';
-      m.innerHTML=`<div class="modal-card" style="max-width:420px">
-        <div class="modal-head"><h2>Другой размер</h2><button class="close" id="customSizeClose">×</button></div>
-        <p style="color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 18px">У нас есть и другие размеры рамок, доступные по индивидуальному заказу. Напишите нам ВКонтакте — поможем подобрать идеальный вариант!</p>
-        <a class="btn pink" href="https://vk.com/write-224539480" target="_blank" rel="noopener" style="width:100%;margin-bottom:10px">Написать ВКонтакте</a>
-        <button class="btn ghost" id="customSizeOk" style="width:100%">Понятно</button>
-      </div>`;
-      document.body.appendChild(m);
-      document.getElementById('customSizeClose').onclick=()=>m.classList.remove('open');
-      document.getElementById('customSizeOk').onclick=()=>m.classList.remove('open');
-      m.onclick=e=>{if(e.target===m)m.classList.remove('open');};
-    }
-    m.classList.add('open');
-  };
+  document.getElementById('customSizeBtn').onclick = openCustomFrameSize;
   bgInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{snap();frameBgData=r.result;framePresetBg='none';draftStorage.setItem('mb_frame_bg',frameBgData);draftStorage.setItem('mb_frame_preset_bg',framePresetBg);sync()};r.readAsDataURL(f)};
   bgScale.oninput=e=>{frameBgScale=e.target.value;draftStorage.setItem('mb_frame_bg_scale',frameBgScale);updateFrameBackground()};
   addFrameToCartBtn.onclick=()=>{
@@ -1550,6 +1534,24 @@ if(step==='frame'){
 }
 function goNextStep(){const i=steps.findIndex(s=>s.key===step);const nextKey=steps[Math.min(i+1,steps.length-1)].key;if(nextKey==='frame'){enterFrameMode()}else{step=nextKey;sync()}window.scrollTo({top:0,behavior:'smooth'})}
 function goPrevStep(){const i=steps.findIndex(s=>s.key===step);if(i<=0)return;step=steps[i-1].key;sync();window.scrollTo({top:0,behavior:'smooth'})}
+function openCustomFrameSize() {
+    let m=document.getElementById('customSizeModal');
+    if(!m){
+      m=document.createElement('div');m.id='customSizeModal';m.className='modal';
+      m.innerHTML=`<div class="modal-card" style="max-width:420px">
+        <div class="modal-head"><h2>Другой размер</h2><button class="close" id="customSizeClose">×</button></div>
+        <p style="color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 18px">У нас есть и другие размеры рамок, доступные по индивидуальному заказу. Напишите нам ВКонтакте — поможем подобрать идеальный вариант!</p>
+        <a class="btn pink" href="https://vk.com/write-224539480" target="_blank" rel="noopener" style="width:100%;margin-bottom:10px">Написать ВКонтакте</a>
+        <button class="btn ghost" id="customSizeOk" style="width:100%">Понятно</button>
+      </div>`;
+      document.body.appendChild(m);
+      document.getElementById('customSizeClose').onclick=()=>m.classList.remove('open');
+      document.getElementById('customSizeOk').onclick=()=>m.classList.remove('open');
+      m.onclick=e=>{if(e.target===m)m.classList.remove('open');};
+    }
+    m.classList.add('open');
+}
+
 function changeFrame(color, size) {
   const next = color + '-' + size;
   if (frame === next) return;

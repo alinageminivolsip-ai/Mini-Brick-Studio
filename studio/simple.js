@@ -9,12 +9,7 @@ const simpleSizes = [
   ['small', 'M'], ['square', 'L'], ['big', 'XL']
 ];
 const frameControls = el('frameControls');
-const placementButton = document.createElement('button');
-placementButton.type = 'button';
-placementButton.textContent = 'Расположение';
-placementButton.id = 'previewPlacement';
-placementButton.onclick = () => goFlow(2);
-el('previewZoom').after(placementButton);
+el('previewCustomSize').onclick = openCustomFrameSize;
 const frameSizeName = size => frames.find(item => item.id === 'white-' + size).name;
 const selectedFrameColor = () => frame.startsWith('black-') ? 'black' : 'white';
 
@@ -206,14 +201,7 @@ renderEditor = function () {
     body.append(date, add);
   }
   if (flow === 4) body.querySelector('.review-notice')?.remove();
-  if (flow === 2) {
-    body.querySelector('#frameBgGrid')?.remove();
-    body.querySelectorAll('.section-title').forEach(node => {
-      if (['Рамка', 'Фон', 'Фон рамки'].includes(node.textContent.trim())) node.remove();
-    });
-    body.querySelector('.frame-row')?.remove();
-    body.querySelector('.frame-size-grid')?.remove();
-  }
+  if (flow === 2) body.replaceChildren(...body.querySelectorAll('.edit-cancel'));
   if (flow === 3) {
     body.querySelector('.detail-tabs')?.remove();
     body.querySelector('.guided-intro')?.remove();
@@ -238,17 +226,7 @@ renderEditor = function () {
         gallery.append(button);
       }
       body.prepend(gallery);
-      const collage = document.createElement('a');
-      collage.className = 'btn ghost';
-      collage.href = '../miglik/tools/kollazh-iz-foto/';
-      collage.textContent = 'Создать коллаж';
-      collage.onclick = async event => {
-        event.preventDefault();
-        await window.miglikStorage.pending;
-        if (window.miglikStorage.failed) return notify('Черновик не сохранён. Проверьте свободное место.');
-        location.assign(collage.href);
-      };
-      body.append(collage);
+
     }
   }
   showOptionPrices(body);
@@ -257,7 +235,7 @@ renderEditor = function () {
 updateStudioChrome = function () {
   simpleChrome();
   updateFrameControls();
-  placementButton.hidden = flow === 2;
+
   const category = flow === 1 ? (step === 'accessory' ? 'details' : 'heroes') :
     flow === 2 ? 'frame' : flow === 3 ? (detailTab === 'photo' ? 'background' : 'text') : null;
   el('characterTabs').querySelector('[data-part-tab=accessory]')?.remove();
@@ -308,9 +286,16 @@ renderFrame = function () {
     figure.setAttribute('role', 'button');
     figure.setAttribute('aria-label', 'Настроить ' + people[index].name);
     figure.classList.toggle('simple-selected', flow === 1 && index === active);
-    const edit = () => { active = index; simpleOpen('heroes'); };
+    const edit = () => { active = index; simpleOpen('heroes'); window.scrollTo({top:0,behavior:'instant'}); };
     figure.onclick = edit;
     figure.onkeydown = event => {
+      const direction = {ArrowLeft:[-3,0], ArrowRight:[3,0], ArrowUp:[0,-3], ArrowDown:[0,3]}[event.key];
+      if (direction) {
+        event.preventDefault();
+        shiftFrameHero(index, ...direction);
+        miniGrid.querySelector('[data-index="' + index + '"]')?.focus({preventScroll:true});
+        return;
+      }
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); edit(); }
     };
   });
@@ -392,7 +377,7 @@ function quickRender() {
   option(actions, quickStep === 2 ? 'Оставить светлый фон' : 'Сразу в редактор', () => finishQuick(quickStep === 2 ? 'none' : undefined));
   if (!simpleReduced.matches && window.gsap) gsap.from(options, {opacity: .55, y: 5, duration: .18});
 }
-function finishQuick(background, category = 'heroes') {
+function finishQuick(background, category = 'frame') {
   if (quickCount !== undefined) {
     snap();
     while (people.length < quickCount) people.push(newPerson(people.length + 1));
@@ -428,4 +413,4 @@ el('addAnotherFrame').onclick = event => {
 if (openQuick) {
   showQuick();
 }
-if (flow !== 4) simpleOpen(flow === 2 ? 'frame' : flow === 3 ? 'text' : 'heroes', step === 'frame' ? 'skin' : step);
+if (flow !== 4) simpleOpen(flow === 3 ? (detailTab === 'photo' ? 'background' : 'text') : 'frame');
