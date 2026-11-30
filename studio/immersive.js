@@ -110,9 +110,53 @@ el('editorBody').addEventListener('click', event => {
   }
 });
 
+const heroReaction = document.createElement('span');
+heroReaction.className = 'hero-reaction';
+heroReaction.setAttribute('aria-hidden', 'true');
+heroReaction.hidden = true;
+el('figureViewport').append(heroReaction);
+const heroReactions = {
+  skin:'Вот это улыбка!',
+  hair:'О, мне идёт!',
+  torso:'Вот это мой стиль!',
+  legs:'Вот это мой стиль!',
+  accessory:'Вот чего не хватало!'
+};
+let reactionDelay;
+let reactionEnd;
+let reactionContext = '';
+
+function hideHeroReaction() {
+  clearTimeout(reactionDelay);
+  clearTimeout(reactionEnd);
+  heroReaction.hidden = true;
+}
+
+el('editorBody').addEventListener('click', event => {
+  const option = event.target.closest('.choice, .swatch-btn, .sleeve-choice, .icecream-color-btn, .board-color-btn');
+  if (!option || flow !== 1 || !heroReactions[step]) return;
+  const before = JSON.stringify(p());
+  const part = step;
+  const hero = active;
+  queueMicrotask(() => {
+    if (flow !== 1 || step !== part || active !== hero || JSON.stringify(p()) === before) return;
+    hideHeroReaction();
+    reactionDelay = setTimeout(() => {
+      heroReaction.textContent = heroReactions[part];
+      heroReaction.hidden = false;
+      reactionEnd = setTimeout(hideHeroReaction, 1300);
+    }, 160);
+  });
+}, true);
+
 const immersiveChrome = updateStudioChrome;
 updateStudioChrome = function () {
   immersiveChrome();
+  const nextReactionContext = [flow, step, active].join(':');
+  if (nextReactionContext !== reactionContext) {
+    reactionContext = nextReactionContext;
+    hideHeroReaction();
+  }
   const clothing = flow === 1 && ['torso', 'legs'].includes(step) ? step : '';
   clothingTargets.hidden = !clothing;
   clothingTargets.dataset.selected = clothing;

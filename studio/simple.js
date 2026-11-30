@@ -208,11 +208,12 @@ renderEditor = function () {
     if (detailTab === 'photo') {
       const gallery = document.createElement('div');
       gallery.className = 'frame-bg-grid';
-      for (const bg of framePresetBackgrounds) {
+      gallery.dataset.format = frameType();
+      for (const bg of frameBackgroundsFor()) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'frame-bg-choice';
-        button.setAttribute('aria-pressed', String(!frameBgData && framePresetBg === bg.id));
+        button.setAttribute('aria-pressed', String(!frameBgData && getFramePresetBackground(framePresetBg).id === bg.id));
         const tile = document.createElement('span');
         tile.className = 'frame-bg-thumb';
         if (bg.src) tile.style.backgroundImage = 'url("' + bg.src + '")';
@@ -363,7 +364,8 @@ function quickRender() {
       button.disabled = quickCount > GuidedProduct.capacity[id];
     }
   } else {
-    for (const bg of framePresetBackgrounds) {
+    options.dataset.format = quickSize;
+    for (const bg of frameBackgroundsFor(quickSize)) {
       const visual = document.createElement('span');
       visual.className = 'simple-bg';
       if (bg.src) visual.style.backgroundImage = 'url("' + bg.src + '")';

@@ -334,8 +334,20 @@ function prettyBgName(id){
     .trim()
     .replace(/^./,c=>c.toUpperCase()) || 'Фон';
 }
-function getFramePresetBackground(id){
-  return framePresetBackgrounds.find(x=>x.id===id)||framePresetBackgrounds[0];
+function frameBackgroundVariant(background, size) {
+  if (background.id === 'gift-together') {
+    return {...background, src:togetherBackgroundFor(size)};
+  }
+  if (!background.variants) return background;
+  const src = background.variants[size] || background.src;
+  return src ? {...background, src} : null;
+}
+function frameBackgroundsFor(size = frameType()) {
+  return framePresetBackgrounds.map(background => frameBackgroundVariant(background, size)).filter(Boolean);
+}
+function getFramePresetBackground(id, size = frameType()) {
+  const background = framePresetBackgrounds.find(item => item.id === id);
+  return (background && frameBackgroundVariant(background, size)) || framePresetBackgrounds[0];
 }
 function normalizeBackgroundItem(raw){
   if(typeof raw==='string'){
@@ -361,6 +373,7 @@ function normalizeBackgroundItem(raw){
     return {
       id,
       name:raw.name||raw.title||prettyBgName(id),
+      sizes:Array.isArray(raw.sizes) ? raw.sizes : [],
       src
     };
   }
@@ -368,27 +381,27 @@ function normalizeBackgroundItem(raw){
 }
 async function resolveBackgrounds(raw){
   const result=[{id:'none',name:'Без фона',src:''}, ...(typeof togetherBackground === 'undefined' ? [] : [togetherBackground])];
-  const seen=new Set(result.map(background => background.id));
+  const grouped = new Map();
   const exts=['png','jpg','jpeg','webp','svg'];
   const items=(Array.isArray(raw)?raw:[]).map(normalizeBackgroundItem).filter(Boolean);
-  for(const item of items){
-    const id=String(item.id||'').trim();
-    if(!id||seen.has(id))continue;
-    const variants=[];
-    if(item.src)variants.push(item.src);
-    exts.forEach(ext=>variants.push(`./assets/backgrounds/${id}.${ext}`));
-    for(const src of variants){
-      if(await exists(src)){
-        result.push({
-          id,
-          name:item.name||prettyBgName(id),
-          src
-        });
-        seen.add(id);
-        break;
+  for (const item of items) {
+    const id = String(item.id || '').trim();
+    if (!id || result.some(background => background.id === id)) continue;
+    const candidates = item.src ? [item.src] : exts.map(ext => `./assets/backgrounds/${id}.${ext}`);
+    for (const src of candidates) {
+      if (!await exists(src)) continue;
+      const background = grouped.get(id) || {id, name:item.name || prettyBgName(id), src:'', variants:{}};
+      const sizes = item.sizes || [];
+      if (sizes.length) {
+        for (const size of sizes) background.variants[size] ||= src;
+      } else {
+        background.src ||= src;
       }
+      grouped.set(id, background);
+      break;
     }
   }
+  result.push(...grouped.values());
   return result;
 }
 const accessoryMeta={
@@ -1347,8 +1360,8 @@ if(step==='frame'){
     </button>
     <div class="section-title" style="margin-top:16px"><span class="badge">6.2</span> Фон рамки</div>
     <div class="frame-bg-grid" id="frameBgGrid">
-      ${framePresetBackgrounds.map(bg=>`
-        <button class="frame-bg-choice ${(!frameBgData&&framePresetBg===bg.id)?'active':''}" data-frame-bg="${bg.id}" type="button">
+      ${frameBackgroundsFor().map(bg=>`
+        <button class="frame-bg-choice ${(!frameBgData&&getFramePresetBackground(framePresetBg).id===bg.id)?'active':''}" data-frame-bg="${bg.id}" type="button">
           <div class="frame-bg-thumb ${bg.id==='none'?'empty':''}" style="${bg.src?`background-image:url('${bg.src}')`:''}">${bg.id==='none'?'×':''}</div>
           <span class="frame-bg-name">${bg.name}</span>
         </button>`).join('')}
@@ -1819,14 +1832,14 @@ function updateFrameBackground(){
   const bgScaleNum=Math.max(0.5,Number(frameBgScale||1));
   const presetBg=getFramePresetBackground(framePresetBg);
   const isTogether = !frameBgData && framePresetBg === 'gift-together';
-  const bgSrc=frameBgData || (isTogether ? togetherBackgroundFor(frameType()) : presetBg.src) || '';
+  const bgSrc=frameBgData || presetBg.src || '';
   if(bgSrc){
     bg.style.backgroundImage=`url(${bgSrc})`;
     bg.style.backgroundPosition='center center';
     bg.style.backgroundRepeat='no-repeat';
     const percent = `${Math.round(bgScaleNum*100)}%`;
     bg.style.backgroundColor = isTogether ? '#e1c5ad' : '';
-    bg.style.backgroundSize = isTogether && bgScaleNum === 1 ? 'contain' : percent;
+    bg.style.backgroundSize = bgScaleNum === 1 ? (isTogether ? 'contain' : 'cover') : percent;
   }else{
     bg.style.backgroundImage='none';
     bg.style.backgroundColor='';
@@ -2102,7 +2115,7 @@ async function exportOrderImage(){
   ctx.fillStyle='#ececec';ctx.fillRect(contentX,contentY,contentW,contentH);
   const presetBg=getFramePresetBackground(framePresetBg);
   const isTogether = !frameBgData && framePresetBg === 'gift-together';
-  const bgSrc=frameBgData || (isTogether ? togetherBackgroundFor(frameType()) : presetBg.src) || '';
+  const bgSrc=frameBgData || presetBg.src || '';
   if(bgSrc){
     const bgImg=await loadImg(bgSrc);
     if(bgImg){

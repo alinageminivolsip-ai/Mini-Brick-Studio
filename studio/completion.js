@@ -35,7 +35,7 @@ function renderCompletionSummary(items) {
   });
   specs.push(`<div><dt>Фигурки</dt><dd>${items.reduce((sum,item) => sum + item.people.length, 0)}</dd></div>`);
   specs.push(`<div><dt>Дополнительные опции</dt><dd>${escapeHTML(options.join(' · ') || 'Без дополнительных опций')}</dd></div>`);
-  const backgrounds = items.map(item => item.frameBgData ? 'Ваше изображение' : getFramePresetBackground(item.framePresetBg)?.name || 'Без фона');
+  const backgrounds = items.map(item => item.frameBgData ? 'Ваше изображение' : getFramePresetBackground(item.framePresetBg, frames.find(value => value.id === item.frame)?.m)?.name || 'Без фона');
   specs.push(`<div><dt>Фон</dt><dd>${escapeHTML([...new Set(backgrounds)].join(' · '))}</dd></div>`);
   completionEl('completionSpecs').innerHTML = specs.join('');
   completionEl('completionCaption').textContent = items.length > 1 ? 'Ваши будущие рамки' : 'Ваша будущая рамка';
