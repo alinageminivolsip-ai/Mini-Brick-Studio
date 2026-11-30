@@ -1084,7 +1084,7 @@ if(step==='torso'){
   </div>
   <div class="section-title"><span class="badge">3.3</span> Принт спереди</div>
   <div class="print-card">
-    <label class="file-label">Загрузить свой принт<input type="file" id="printInput" accept="image/*"></label>
+    <label class="file-label"><input type="file" id="printInput" accept="image/*"><span>${/^(data:|blob:)/.test(person.print || '') ? 'Заменить свой принт' : 'Загрузить свой принт'}</span></label>
     <button class="btn ghost" id="clearPrint">Без принта</button>
   </div>
   <div class="choice-grid" id="printsGrid"></div>
@@ -1353,7 +1353,7 @@ if(step==='frame'){
           <span class="frame-bg-name">${bg.name}</span>
         </button>`).join('')}
     </div>
-    <label class="file-label" style="margin-top:12px">Загрузить свой фон<input type="file" id="bgInput" accept="image/*"></label>
+    <label class="file-label" style="margin-top:12px"><input type="file" id="bgInput" accept="image/*"><span>${frameBgData ? 'Заменить фото фона' : 'Загрузить фото фона'}</span></label>
     <label class="field">Масштаб фона<input type="range" id="bgScale" min="0.5" max="3" step="0.05" value="${frameBgScale}"></label>
     <button class="btn ghost" style="width:100%;margin-top:8px" id="addFrameToCartBtn">+ Добавить ещё одну рамку</button>
     <button class="btn dark" style="width:100%;margin-top:8px" id="openOrderFromEditor">Оформить заказ</button>

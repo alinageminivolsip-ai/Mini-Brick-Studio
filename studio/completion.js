@@ -118,17 +118,21 @@ async function renderCompletionPreviews() {
 }
 function showCompletionCheckout(show) {
   if(completionRendering) return;
+  orderModal.classList.toggle('is-checkout', show);
   completionEl('orderReviewPanel').hidden = show;
   completionEl('orderReviewActions').hidden = show;
   completionEl('orderCheckoutPanel').hidden = !show;
   completionEl('orderCheckoutActions').hidden = !show;
   completionEl('completionBody').scrollTop = 0;
   if(show) { renderPaymentMethods(); orderTextarea.value = orderFullText(currentOrderFrames); completionEl('checkoutHeading').focus(); }
-  else completionEl('continueOrder').focus();
+  else {
+    if (!completionRawImages.length) renderCompletionPreviews();
+    completionEl('returnToEditor').focus();
+  }
 }
-function openCompletionDialog() {
+function openCompletionDialog(startAtCheckout = false, frames = orderFrames()) {
   if(orderModal.classList.contains('open') || completionClosing) return;
-  currentOrderFrames = JSON.parse(JSON.stringify(orderFrames()));
+  currentOrderFrames = JSON.parse(JSON.stringify(frames));
   completionShareImages = new Map();
   completionRawImages = [];
   renderCompletionSummary(currentOrderFrames);
@@ -144,9 +148,10 @@ function openCompletionDialog() {
   completionEl('orderReviewActions').hidden = false;
   completionEl('orderCheckoutPanel').hidden = true;
   completionEl('orderCheckoutActions').hidden = true;
-  orderModal.classList.remove('is-closing');
+  orderModal.classList.remove('is-closing', 'is-checkout');
   orderModal.classList.add('open');
   completionEl('completionBody').scrollTop = 0;
+  if (startAtCheckout) return showCompletionCheckout(true);
   return renderCompletionPreviews();
 }
 function closeCompletionDialog() {

@@ -26,9 +26,9 @@ el('figureViewport').insertAdjacentHTML('beforeend','<span class="hero-zoom-labe
 const characterStrip=document.createElement('section');characterStrip.id='guidedPeople';characterStrip.className='guided-people';characterStrip.setAttribute('aria-label','Герои в рамке');document.querySelector('.editor-heading').before(characterStrip);
 document.querySelector('.editor-heading').insertAdjacentHTML('afterend','<nav class="character-tabs" id="characterTabs" aria-label="Настройки героя"></nav><div id="guidedWarnings" role="status"></div>');
 document.querySelector('.editor-footer').innerHTML='<div class="guided-price"><span>Эта рамка <small id="cartTotalLabel"></small></span><strong id="guidedPrice" aria-live="polite"></strong></div><div class="guided-footer-actions"><button id="studioPrev" type="button" class="btn ghost">Назад</button><button id="studioNext" type="button" class="btn dark">Далее</button></div>';
-document.querySelector('#cartModal h2').textContent='Ваша корзина';document.querySelector('.cart-current-note').textContent='Каждая рамка сохранена отдельно. Можно изменить одну, не затрагивая остальные.';
-el('cartCheckoutBtn').before(Object.assign(document.createElement('div'),{id:'cartSummary',className:'cart-summary'}));
-el('cartCheckoutBtn').after(Object.assign(document.createElement('button'),{id:'addAnotherFrame',className:'btn ghost cart-add-another',textContent:'Добавить ещё одну рамку',type:'button'}));
+document.querySelector('#cartModal h2').textContent='Ваша корзина';document.querySelector('.cart-current-note').hidden=true;
+
+el('cartItemsList').after(Object.assign(document.createElement('button'),{id:'addAnotherFrame',className:'btn ghost cart-add-another',textContent:'Добавить ещё одну рамку',type:'button'}));
 const undoBar=document.createElement('div');undoBar.id='cartUndo';undoBar.className='cart-undo';undoBar.hidden=true;undoBar.innerHTML='<span>Рамка удалена</span><button type="button">Отменить</button>';el('cartItemsList').after(undoBar);
 let lastFlow=-1;
 function goFlow(next){flow=Math.max(0,Math.min(4,next));step=flow===1?(step==='frame'?'hair':step):'frame';draftStorage.setItem('miglik_flow_v2',flow);zoomMode=false;document.body.classList.remove('preview-enlarged');sync();window.scrollTo({top:0,behavior:'instant'});el('editorHeading').focus({preventScroll:true});if(!keyboardMode&&!matchMedia('(prefers-reduced-motion:reduce)').matches)gsap.fromTo(el('editorBody'),{opacity:.65,y:6},{opacity:1,y:0,duration:.18,ease:'power2.out',overwrite:true});}
@@ -138,7 +138,32 @@ function updateStudioChrome(){
  document.querySelectorAll('.edit-cancel').forEach(b=>b.remove());el('guidedWarnings').innerHTML='';if(window.miglikCatalogFailed){const p=document.createElement('p');p.className='warning';p.textContent='Не удалось загрузить полный каталог. Настройки сохранены. ';const b=document.createElement('button');b.type='button';b.textContent='Повторить';b.onclick=async()=>{window.miglikCatalogFailed=false;await loadCatalog();sync();};p.append(b);el('guidedWarnings').append(p);}if(editingCartItemId){const b=document.createElement('button');b.type='button';b.className='edit-cancel';b.textContent='Отменить изменения рамки';b.onclick=()=>{cancelCartEdit();sync();};el('editorBody').append(b);}
  el('previewName').textContent='Ваша рамка · '+frames.find(f=>f.id===frame)?.name+' см';document.querySelectorAll('.choice,.swatch-btn,.hair-cat,.acc-cat,.frame-choice,.frame-size-card,.frame-bg-choice').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('active'))));if(lastFlow!==flow){el('editorBody').scrollTop=0;lastFlow=flow;}
 }
-el('studioPrev').onclick=()=>goFlow(flow-1);el('studioNext').onclick=async()=>{if(flow===4){if(!capacityOK())return;const hadEdit=!!editingCartItemId;legacyAddCart();await window.miglikStorage.pending;if(hadEdit)restoreParkedDraft();else flow=0;draftStorage.setItem('miglik_flow_v2',flow);renderCartModal();cartModal.classList.add('open');notify(window.miglikStorage.failed?'Рамка в корзине, но не сохранена на устройстве. Не закрывайте страницу.':'Рамка сохранена в корзине.');}else if(flow===2&&!capacityOK())return;else goFlow(flow+1);};
+let savingGuidedFrame = false;
+async function saveGuidedFrame(destination) {
+  if (savingGuidedFrame || !capacityOK()) return;
+  savingGuidedFrame = true;
+  try {
+    const hadEdit = !!editingCartItemId;
+    legacyAddCart();
+    await window.miglikStorage.pending;
+    if (hadEdit) restoreParkedDraft();
+    else flow = 0;
+    draftStorage.setItem('miglik_flow_v2', flow);
+    renderCartModal();
+    if (window.miglikStorage.failed) {
+      notify('Рамка в корзине, но не сохранена на устройстве. Не закрывайте страницу.');
+    }
+    if (destination === 'checkout') openCompletionDialog(true, cart);
+    else cartModal.classList.add('open');
+  } finally {
+    savingGuidedFrame = false;
+  }
+}
+el('studioPrev').onclick=()=>goFlow(flow-1);
+el('studioNext').onclick=()=>{
+  if (flow === 4) return saveGuidedFrame('cart');
+  if (flow !== 2 || capacityOK()) goFlow(flow+1);
+};
 editCartItem=function(id){if(!editingCartItemId&&currentDraftStarted){parkedDraft={config:snapshotCurrentFrame(),active,flow,step,story};draftStorage.setItem('miglik_parked_draft',JSON.stringify(parkedDraft));}legacyEditCart(id);if(editingCartItemId===id){flow=4;step='frame';sync();}};
 resetCurrentFrameState=function(){legacyReset();story='';draftStorage.removeItem('miglik_story_v2');flow=0;draftStorage.setItem('miglik_flow_v2',0);};
 

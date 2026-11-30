@@ -12,7 +12,6 @@ const simpleSizes = [
 let simpleCategory = 'heroes';
 const simpleRender = renderEditor;
 const simpleChrome = updateStudioChrome;
-const simpleCart = el('studioNext').onclick;
 const simpleReduced = matchMedia('(prefers-reduced-motion: reduce)');
 document.body.classList.add('simple-studio');
 
@@ -171,7 +170,7 @@ updateStudioChrome = function () {
   el('stepCounter').textContent = '';
   el('studioPrev').hidden = flow !== 4;
   el('studioPrev').textContent = 'К рамке';
-  el('studioNext').textContent = flow === 4 && editingCartItemId ? 'Сохранить' : flow === 4 ? 'Добавить' : 'В корзину';
+  el('studioNext').textContent = editingCartItemId ? 'Сохранить изменения' : 'Оформить заказ';
   el('studioNext').disabled = false;
   miniGrid.querySelectorAll('.mini-figure').forEach(figure =>
     figure.classList.toggle('simple-selected', flow === 1 && Number(figure.dataset.index) === active));
@@ -179,10 +178,19 @@ updateStudioChrome = function () {
 };
 
 el('studioPrev').onclick = () => simpleOpen(simpleCategory);
-el('studioNext').onclick = async event => {
+el('studioNext').onclick = () => {
   if (!capacityOK()) return;
-  if (flow === 4) return simpleCart.call(el('studioNext'), event);
-  goFlow(4);
+  if (!editingCartItemId && !currentDraftStarted && cart.length) {
+    openCompletionDialog(true, cart);
+    return;
+  }
+  const editing = Boolean(editingCartItemId);
+  saveGuidedFrame(editing ? 'cart' : 'checkout');
+};
+el('cartCheckoutBtn').onclick = () => {
+  if (!cart.length) return;
+  closeCartModal();
+  openCompletionDialog(true, cart);
 };
 
 const simpleRenderFrame = renderFrame;
@@ -217,9 +225,16 @@ let quickStep = 0;
 let quickCount;
 let quickSize;
 function quickRender() {
-  const titles = ['Сколько фигурок будет в рамке?', 'Выберите размер', 'Выберите фон'];
-  quick.innerHTML = '<h2 id="simple-question">' + titles[quickStep] +
+  const titles = ['Сколько фигурок?', 'Какой размер рамки?', 'Какой фон?'];
+  quick.dataset.step = String(quickStep);
+  quick.innerHTML = (quickStep < 2
+    ? '<img class="quick-art" src="./assets/onboarding/step-' + (quickStep + 1) + '.png" alt="">'
+    : '') + '<div class="quick-progress" aria-label="Шаг ' + (quickStep + 1) + ' из 3">' +
+    titles.map((_, index) => '<span aria-hidden="true"' + (index === quickStep ? ' class="current"' : '') + '></span>').join('') +
+    '</div><h2 id="simple-question" tabindex="-1">' + titles[quickStep] +
     '</h2><div class="simple-options"></div><div class="simple-quick-actions"></div>';
+  if (quick.open) quick.querySelector('h2').focus({preventScroll: true});
+  quick.scrollTop = 0;
   const options = quick.querySelector('.simple-options');
   const actions = quick.querySelector('.simple-quick-actions');
   function option(parent, label, action, visual) {
@@ -233,20 +248,11 @@ function quickRender() {
   }
   if (quickStep === 0) {
     for (let count = 1; count <= GuidedProduct.capacity.big; count++) {
-      const visual = document.createElement('span');
-      visual.className = 'simple-count';
-      visual.setAttribute('aria-hidden', 'true');
-      for (let i = 0; i < count; i++) {
-        const head = document.createElement('img');
-        head.src = './assets/faces/A1.png';
-        head.alt = '';
-        visual.append(head);
-      }
       option(options, String(count), () => {
         quickCount = count;
         quickStep = 1;
         quickRender();
-      }, visual);
+      }).setAttribute('aria-label', 'Количество фигурок: ' + count);
     }
   } else if (quickStep === 1) {
     for (const [id, name, size] of simpleSizes) {
@@ -277,7 +283,7 @@ function quickRender() {
     });
   }
   if (quickStep > 0) option(actions, 'Назад', () => { quickStep--; quickRender(); });
-  option(actions, 'Пропустить', () => finishQuick());
+  option(actions, quickStep === 2 ? 'Оставить светлый фон' : 'Сразу в редактор', () => finishQuick(quickStep === 2 ? 'none' : undefined));
   if (!simpleReduced.matches && window.gsap) gsap.from(options, {opacity: .55, y: 5, duration: .18});
 }
 function finishQuick(background, category = 'heroes') {
@@ -305,6 +311,7 @@ function showQuick() {
   quickSize = undefined;
   quickRender();
   quick.showModal();
+  quick.querySelector('h2').focus({preventScroll: true});
 }
 const simpleAnother = el('addAnotherFrame').onclick;
 el('addAnotherFrame').onclick = event => {
