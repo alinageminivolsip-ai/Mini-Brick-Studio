@@ -470,3 +470,27 @@ body#miglickStudio.guided.immersive-editing .hero-flowers {
 @media(prefers-reduced-motion:reduce) {
   .hero-flowers span { animation:none; }
 }
+
+#clothingTargets { position:absolute;inset:0;z-index:24;pointer-events:none; }
+#clothingTargets button {
+  position:absolute;
+  left:16%;
+  width:68%;
+  top:32%;
+  height:28%;
+  padding:0;
+  border:0;
+  background:transparent;
+  pointer-events:auto;
+  cursor:pointer;
+}
+#clothingTargets [data-clothing-part="legs"] { left:27%;width:46%;top:60%;height:30%; }
+.clothing-glow {
+  position:absolute;
+  inset:0;
+  background:#ffb7db;
+  opacity:.16;
+}
+#clothingTargets[data-selected="torso"] .clothing-glow { mask:url("./assets/body/torso-mask.png") center / contain no-repeat; }
+#clothingTargets[data-selected="legs"] .clothing-glow { mask:url("./assets/body/legs-mask.png") center / contain no-repeat; }
+.clothing-hint { color:var(--muted);font-size:12px;line-height:1.4;margin:0 0 16px; }

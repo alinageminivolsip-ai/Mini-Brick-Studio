@@ -5,8 +5,8 @@ const immersivePose = {zoom: 1, offset: 0};
 const immersiveCamera = {
   skin: {zoom: 1.95, offset: 27},
   hair: {zoom: 1.92, offset: 31},
-  torso: {zoom: 1.52, offset: -5},
-  legs: {zoom: 1.45, offset: -22},
+  torso: {zoom: 1.12, offset: 0},
+  legs: {zoom: 1.12, offset: 0},
   accessory: {zoom: 1.22, offset: -4}
 };
 let immersiveTarget = null;
@@ -82,9 +82,47 @@ renderEditor = function () {
   }
 };
 
+const clothingTargets = el('clothingTargets');
+const clothingGlow = clothingTargets.querySelector('.clothing-glow');
+const clothingButtons = [...clothingTargets.querySelectorAll('button')];
+let highlightedClothing = '';
+let clothingPulse;
+
+function pulseClothing() {
+  clothingPulse?.cancel();
+  if (!highlightedClothing || simpleReduced.matches) return;
+  clothingPulse = clothingGlow.animate(
+    [{opacity:.16}, {opacity:.62}, {opacity:.16}],
+    {duration:1050, easing:'ease-in-out'}
+  );
+}
+
+for (const button of clothingButtons) {
+  button.onclick = () => {
+    const next = button.dataset.clothingPart;
+    if (step === next) pulseClothing();
+    else selectPart(next);
+  };
+}
+el('editorBody').addEventListener('click', event => {
+  if (highlightedClothing && event.target.closest('.swatch-btn, .sleeve-choice, .choice.print, #clearPrint')) {
+    queueMicrotask(pulseClothing);
+  }
+});
+
 const immersiveChrome = updateStudioChrome;
 updateStudioChrome = function () {
   immersiveChrome();
+  const clothing = flow === 1 && ['torso', 'legs'].includes(step) ? step : '';
+  clothingTargets.hidden = !clothing;
+  clothingTargets.dataset.selected = clothing;
+  for (const button of clothingButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.clothingPart === clothing));
+  }
+  if (clothing !== highlightedClothing) {
+    highlightedClothing = clothing;
+    pulseClothing();
+  }
   const enabled = immersiveMobile.matches && immersiveEditing && flow === 1;
   document.body.classList.toggle('immersive-mobile', immersiveMobile.matches);
   document.body.classList.toggle('immersive-editing', enabled);
@@ -103,7 +141,10 @@ updateStudioChrome = function () {
   for (const button of el('characterTabs').querySelectorAll('button')) {
     const part = button.dataset.partTab;
     button.onclick = () => {
-      if (part === step) return;
+      if (part === step) {
+        if (part === 'torso') pulseClothing();
+        return;
+      }
       selectPart(part);
       el('characterTabs').querySelector('[data-part-tab="' + part + '"]')?.focus({preventScroll:true});
     };

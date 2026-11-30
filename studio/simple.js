@@ -229,6 +229,12 @@ renderEditor = function () {
 
     }
   }
+  if (flow === 1 && ['torso', 'legs'].includes(step)) {
+    const hint = document.createElement('p');
+    hint.className = 'clothing-hint';
+    hint.textContent = 'Нажмите на верх или брюки на фигурке';
+    body.prepend(hint);
+  }
   showOptionPrices(body);
 };
 
