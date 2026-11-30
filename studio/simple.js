@@ -154,6 +154,28 @@ function showAccessoryPlace(body) {
   body.querySelectorAll('.acc-hand-title').forEach(title => title.remove());
 }
 
+function showOptionPrices(body) {
+  const paidOptions = [
+    ['#outfitGrid .choice.acc.active', PRICING.outfitSurcharge, 'Костюм'],
+    ['.acc-hand-block:not(#outfitBlock) .choice.acc.active', PRICING.accessorySurcharge, 'Аксессуары героя, одна доплата за все'],
+    ['#printsGrid .choice.print.active', PRICING.printSurcharge, 'Принт'],
+    ['.file-label:has(#printInput)', /^(data:|blob:)/.test(p().print || '') ? PRICING.printSurcharge : 0, 'Свой принт'],
+    ['.file-label:has(#bgInput)', frameBgData ? PRICING.customBgSurcharge : 0, 'Свой фон']
+  ];
+  for (const [selector, value, label] of paidOptions) {
+    if (!value) continue;
+    for (const target of body.querySelectorAll(selector)) {
+      const badge = document.createElement('span');
+      badge.className = 'option-price';
+      badge.textContent = '+' + value + ' ₽';
+      badge.title = label;
+      badge.setAttribute('aria-label', label + ', доплата ' + value + ' рублей');
+      target.classList.add('priced-option');
+      target.append(badge);
+    }
+  }
+}
+
 renderEditor = function () {
   if (flow === 0) { flow = 1; step = 'skin'; simpleCategory = 'heroes'; }
   if (flow === 1 && step === 'accessory') {
@@ -229,6 +251,7 @@ renderEditor = function () {
       body.append(collage);
     }
   }
+  showOptionPrices(body);
 };
 
 updateStudioChrome = function () {

@@ -49,6 +49,57 @@ function renderCompletionSummary(items) {
   completionEl('shareFrameLabel').hidden = items.length < 2;
   completionEl('shareFrameSelect').innerHTML = items.map((_,index) => `<option value="${index}">Рамка ${index + 1}</option>`).join('');
 }
+let removedOrderFrame = null;
+function refreshCompletionFrames() {
+  const hasFrames = currentOrderFrames.length > 0;
+  completionEl('orderPreviewBox').hidden = !hasFrames;
+  completionEl('completionSummary').hidden = !hasFrames;
+  completionEl('completionShare').hidden = !hasFrames;
+  completionEl('completionEmpty').hidden = hasFrames;
+  completionEl('restoreOrderFrame').hidden = !removedOrderFrame;
+  completionShareImages.clear();
+  completionEl('downloadReadyCard').hidden = true;
+  completionEl('downloadOrderImg').hidden = false;
+  completionEl('shareExportStatus').textContent = '';
+  completionEl('copyOrderText').classList.remove('done');
+  completionEl('copyOrderText').textContent = 'Скопировать детали заказа';
+  renderCompletionSummary(currentOrderFrames);
+  orderTextarea.value = hasFrames ? orderFullText(currentOrderFrames) : '';
+  completionRawImages = [];
+  if (hasFrames) renderCompletionPreviews();
+  else setCompletionBusy(false);
+}
+function removeCompletionFrame(index) {
+  if (completionRendering || !currentOrderFrames[index]) return;
+  const item = currentOrderFrames[index];
+  const cartIndex = cart.findIndex(saved => saved.id === item.id);
+  if (item.id === editingCartItemId && cartIndex >= 0) {
+    notify('Сначала завершите редактирование этой рамки.');
+    return;
+  }
+  removedOrderFrame = {item, index, cartIndex};
+  currentOrderFrames.splice(index, 1);
+  if (cartIndex >= 0) {
+    cart.splice(cartIndex, 1);
+    saveCart();
+    renderCartModal();
+  }
+  refreshCompletionFrames();
+  completionEl('restoreOrderFrame').focus();
+}
+function restoreCompletionFrame() {
+  if (!removedOrderFrame || completionRendering) return;
+  const {item, index, cartIndex} = removedOrderFrame;
+  currentOrderFrames.splice(index, 0, item);
+  if (cartIndex >= 0) {
+    cart.splice(cartIndex, 0, item);
+    saveCart();
+    renderCartModal();
+  }
+  removedOrderFrame = null;
+  refreshCompletionFrames();
+  completionEl('completionTitle').focus({preventScroll:true});
+}
 function setCompletionBusy(busy) {
   completionRendering = busy;
   completionEl('continueOrder').disabled = busy || !completionRawImages.length;
@@ -77,6 +128,7 @@ async function renderCompletionPreviews() {
   completionEl('completionError').hidden = true;
   completionEl('orderLoader').hidden = false;
   completionEl('orderPreviewImg').hidden = true;
+  completionEl('removeSingleFrame').hidden = true;
   completionEl('orderGallery').hidden = true;
   completionEl('completionLoadingText').textContent = 'Собираем вашу рамку';
   orderModal.classList.add('is-loading');
@@ -94,12 +146,14 @@ async function renderCompletionPreviews() {
       completionEl('orderPreviewImg').src = previews[0];
       await completionEl('orderPreviewImg').decode();
       completionEl('orderPreviewImg').hidden = false;
+      completionEl('removeSingleFrame').hidden = false;
     } else {
       const gallery = completionEl('orderGallery'); gallery.innerHTML = '';
       previews.forEach((src,index) => {
         const figure = document.createElement('figure');
-        figure.innerHTML = `<img src="${src}" alt="Ваша рамка ${index+1}"><figcaption>Рамка ${index+1}<button type="button" class="completion-download-frame">Скачать рамку</button></figcaption>`;
-        figure.querySelector('button').onclick = () => downloadCompletionFile(completionRawImages[index], `miglick-frame-${index+1}.png`);
+        figure.innerHTML = `<img src="${src}" alt="Ваша рамка ${index+1}"><button type="button" class="completion-remove-frame" aria-label="Удалить рамку ${index+1}">×</button><figcaption>Рамка ${index+1}<button type="button" class="completion-download-frame">Скачать рамку</button></figcaption>`;
+        figure.querySelector('.completion-remove-frame').onclick = () => removeCompletionFrame(index);
+        figure.querySelector('.completion-download-frame').onclick = () => downloadCompletionFile(completionRawImages[index], `miglick-frame-${index+1}.png`);
         gallery.appendChild(figure);
       });
       gallery.hidden = false;
@@ -117,7 +171,7 @@ async function renderCompletionPreviews() {
   }
 }
 function showCompletionCheckout(show) {
-  if(completionRendering) return;
+  if(completionRendering || (show && !currentOrderFrames.length)) return;
   orderModal.classList.toggle('is-checkout', show);
   completionEl('orderReviewPanel').hidden = show;
   completionEl('orderReviewActions').hidden = show;
@@ -133,6 +187,10 @@ function showCompletionCheckout(show) {
 function openCompletionDialog(startAtCheckout = false, frames = orderFrames()) {
   if(orderModal.classList.contains('open') || completionClosing) return;
   currentOrderFrames = JSON.parse(JSON.stringify(frames));
+  removedOrderFrame = null;
+  for (const id of ['orderPreviewBox', 'completionSummary', 'completionShare']) completionEl(id).hidden = false;
+  completionEl('completionEmpty').hidden = true;
+  completionEl('restoreOrderFrame').hidden = true;
   completionShareImages = new Map();
   completionRawImages = [];
   renderCompletionSummary(currentOrderFrames);
@@ -168,6 +226,8 @@ function closeCompletionDialog() {
   setTimeout(() => { orderModal.classList.remove('open','is-closing'); completionClosing=false; }, instant ? 0 : 200);
 }
 completionEl('continueOrder').onclick = () => showCompletionCheckout(true);
+completionEl('removeSingleFrame').onclick = () => removeCompletionFrame(0);
+completionEl('restoreOrderFrame').onclick = restoreCompletionFrame;
 completionEl('backToReview').onclick = () => showCompletionCheckout(false);
 completionEl('returnToEditor').onclick = closeCompletionDialog;
 completionEl('orderClose').onclick = closeCompletionDialog;
