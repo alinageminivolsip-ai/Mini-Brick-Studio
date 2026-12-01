@@ -238,7 +238,7 @@ body#miglickStudio.guided [data-preview-color="black"] span { background:#262322
 body#miglickStudio.guided .frame-colors [aria-pressed="true"] span { outline:2px solid #8d283f;outline-offset:2px; }
 body#miglickStudio.guided .frame-sizes .wheel-current {
   opacity:1;
-  background:#f1dce1;
+  background:var(--blush);
   color:#84243e;
   font-weight:700;
 }
@@ -301,13 +301,16 @@ body#miglickStudio.guided .choice.priced-option .option-price {
 /* Composition and its tools share a single working surface. */
 html:has(body#miglickStudio.guided),
 body#miglickStudio.guided {
-  --soft:#f1e5e8;
-  --line:#d8bbc3;
-  --muted:#69535b;
-  --studio-stage:#e7bec8;
+  --soft:#f2f1ee;
+  --line:#d8d4ce;
+  --ink:#272421;
+  --muted:#68615e;
+  --burgundy:#84243e !important;
+  --blush:#f3dfe7 !important;
+  --studio-stage:#ddd9d3;
 }
 body#miglickStudio.guided .app,
-body#miglickStudio.guided :is(.topbar,#flowNav,.editor-footer) {
+body#miglickStudio.guided :is(.topbar,#flowNav,.editor-footer,.editor-heading) {
   background:var(--soft) !important;
 }
 body#miglickStudio.guided .viewer {
@@ -318,7 +321,7 @@ body#miglickStudio.guided .viewer {
 body#miglickStudio.guided:not(.immersive-editing) .viewer { --wheel-space:96px; }
 body#miglickStudio.guided:not(.immersive-editing) .figure-viewport { width:calc(100% - var(--wheel-space)) !important; }
 body#miglickStudio.guided .frame-controls { inset-inline-end:10px;width:76px; }
-body#miglickStudio.guided .frame-sizes { background:#f2dce2; }
+body#miglickStudio.guided .frame-sizes { background:#eeebe6; }
 body#miglickStudio.guided #previewCustomSize {
   min-height:44px;
   font-size:11px;
@@ -340,7 +343,7 @@ body#miglickStudio.guided :is(.studio-collage-tools a,#cartBtn,#undoBtn,.person-
   border:0 !important;
 }
 body#miglickStudio.guided .viewer > #undoBtn { color:#69243b;font-size:21px !important;min-width:44px; }
-body#miglickStudio.guided .person-select.selected { background:#e9cbd4 !important; }
+body#miglickStudio.guided .person-select.selected { background:var(--blush) !important; }
 body#miglickStudio.guided .person-rename { max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 body#miglickStudio.guided .hero-positioning { margin:12px 0 0;padding:10px 0;border:0;border-top:1px solid var(--line); }
 body#miglickStudio.guided .hero-positioning legend { color:var(--muted); }
@@ -398,8 +401,8 @@ body#miglickStudio.guided.immersive-editing .hero-flowers {
   position:absolute;
   inset:-9%;
   background:
-    radial-gradient(ellipse at 24% 29%, #f4c0d3 0%, #f9dbe799 27%, transparent 59%),
-    radial-gradient(ellipse at 80% 75%, #efb3cbd9 0%, #f7d1e199 27%, transparent 59%);
+    radial-gradient(ellipse at 24% 29%, #f3d1df 0%, #fae7ee99 27%, transparent 59%),
+    radial-gradient(ellipse at 80% 75%, #edc2d4d9 0%, #f8dfe999 27%, transparent 59%);
   animation:studio-hero-glints 8s ease-in-out infinite alternate;
 }
 @keyframes studio-hero-glints {

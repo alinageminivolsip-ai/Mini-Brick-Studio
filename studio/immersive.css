@@ -1,6 +1,6 @@
 .immersive-done[hidden] { display:none !important; }
 @media(max-width:767px) {
-  body#miglickStudio.immersive-mobile { background:#faf9f6 !important; }
+  body#miglickStudio.immersive-mobile { background:var(--soft) !important; }
   body#miglickStudio.immersive-mobile:not(.immersive-editing) #figureViewport {
     grid-template-columns:minmax(0,1fr) !important;
   }
@@ -9,7 +9,7 @@
   }
   body#miglickStudio.immersive-editing .workspace {
     padding:0 !important;
-    background:#faf9f6 !important;
+    background:var(--soft) !important;
   }
   body#miglickStudio.immersive-editing #flowNav,
   body#miglickStudio.immersive-editing .studio-collage-tools:not(:has(button)),
@@ -49,7 +49,7 @@
   }
   body#miglickStudio.immersive-editing .panel.editor,
   body#miglickStudio.immersive-editing .panel.editor .panel-pad {
-    background:#faf9f6 !important;
+    background:var(--soft) !important;
     border:0 !important;
     box-shadow:none !important;
     padding:0 !important;
