@@ -667,3 +667,5 @@ body#miglickStudio.guided [data-format] :is(.frame-bg-thumb,.simple-bg) {
     min-height:0 !important;
   }
 }
+
+body#miglickStudio.guided .guided-price[hidden] { display:none !important; }

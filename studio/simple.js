@@ -261,7 +261,9 @@ updateStudioChrome = function () {
   el('stepCounter').textContent = '';
   el('studioPrev').hidden = flow !== 4;
   el('studioPrev').textContent = 'К рамке';
-  el('studioNext').textContent = editingCartItemId ? 'Сохранить изменения' : 'Оформить заказ';
+  const openCart = !currentDraftStarted && cart.length > 0;
+  el('guidedPrice').closest('.guided-price').hidden = openCart;
+  el('studioNext').textContent = editingCartItemId ? 'Сохранить изменения' : openCart ? 'К корзине' : 'Оформить заказ';
   el('studioNext').disabled = false;
   miniGrid.querySelectorAll('.mini-figure').forEach(figure =>
     figure.classList.toggle('simple-selected', flow === 1 && Number(figure.dataset.index) === active));
@@ -270,13 +272,11 @@ updateStudioChrome = function () {
 
 el('studioPrev').onclick = () => simpleOpen(simpleCategory);
 el('studioNext').onclick = () => {
-  if (!capacityOK()) return;
   if (!editingCartItemId && !currentDraftStarted && cart.length) {
-    openCompletionDialog(true, cart);
+    el('cartBtn').click();
     return;
   }
-  const editing = Boolean(editingCartItemId);
-  saveGuidedFrame(editing ? 'cart' : 'checkout');
+  return saveGuidedFrame(editingCartItemId ? 'cart' : 'checkout');
 };
 el('cartCheckoutBtn').onclick = () => {
   if (!cart.length) return;
@@ -397,6 +397,7 @@ function finishQuick(background, category = 'frame') {
     ensureFramePositions(true);
   }
   if (background !== undefined) { framePresetBg = background; frameBgData = ''; }
+  currentDraftStarted = true;
   quick.close();
   draftStorage.setItem('miglik_simple_started', '1');
   simpleOpen(category);

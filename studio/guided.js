@@ -25,7 +25,7 @@ el('viewer').insertAdjacentHTML('beforeend','<p id="previewName" class="preview-
 el('figureViewport').insertAdjacentHTML('beforeend','<span class="hero-zoom-label" id="heroZoomLabel"></span>');
 const characterStrip=document.createElement('section');characterStrip.id='guidedPeople';characterStrip.className='guided-people';characterStrip.setAttribute('aria-label','Герои в рамке');document.querySelector('.editor-heading').before(characterStrip);
 document.querySelector('.editor-heading').insertAdjacentHTML('afterend','<nav class="character-tabs" id="characterTabs" aria-label="Настройки героя"></nav><div id="guidedWarnings" role="status"></div>');
-document.querySelector('.editor-footer').innerHTML='<div class="guided-price"><span>Эта рамка <small id="cartTotalLabel"></small></span><strong id="guidedPrice" aria-live="polite"></strong></div><div class="guided-footer-actions"><button id="studioPrev" type="button" class="btn ghost">Назад</button><button id="studioNext" type="button" class="btn dark">Далее</button></div>';
+document.querySelector('.editor-footer').innerHTML='<div class="guided-price"><span>Эта рамка</span><strong id="guidedPrice" aria-live="polite"></strong></div><div class="guided-footer-actions"><button id="studioPrev" type="button" class="btn ghost">Назад</button><button id="studioNext" type="button" class="btn dark">Далее</button></div>';
 document.querySelector('#cartModal h2').textContent='Ваша корзина';document.querySelector('.cart-current-note').hidden=true;
 
 el('cartItemsList').after(Object.assign(document.createElement('button'),{id:'addAnotherFrame',className:'btn ghost cart-add-another',textContent:'Добавить ещё одну рамку',type:'button'}));
@@ -148,7 +148,7 @@ function updateStudioChrome(){
  if(!el('flowNav'))return;draftStorage.setItem('miglik_flow_v2',flow);draftStorage.setItem('miglik_ui_v2',JSON.stringify({active,part:step,flow}));const names=GuidedProduct.steps;el('flowNav').innerHTML=names.map((name,i)=>'<button type="button" data-flow-step="'+i+'" class="'+(i===flow?'active':i<flow?'done':'')+'" aria-current="'+(i===flow?'step':'false')+'"><span>'+String(i+1)+'</span><b>'+name+'</b></button>').join('');el('flowNav').querySelectorAll('button').forEach(b=>b.onclick=()=>goFlow(Number(b.dataset.flowStep)));
  const titles=['Для кого создаём подарок?','Настроим ваших героев','Как оформим историю?','Добавим ваши детали?','Посмотрим, что получилось?'];el('editorHeading').textContent=flow===1?(step==='hair'?'Волосы · '+(p().name||'Герой'):(sectionCopy[step]?.[0]||titles[flow])):titles[flow];el('editorHeading').tabIndex=-1;el('editorDescription').textContent=flow===1?(sectionCopy[step]?.[1]||''):['Выберите историю или продолжите свой подарок.','','Размер, цвет, фон и расположение.','Фото и надписи — по желанию.','Любой раздел можно изменить.'][flow];el('stepCounter').textContent=`${flow+1} / 5 · ${names[flow]}`;
  el('guidedPeople').hidden=flow!==1&&flow!==2;el('characterTabs').hidden=flow!==1;el('characterTabs').innerHTML=['skin','hair','torso','accessory'].map(k=>'<button type="button" data-part-tab="'+k+'" aria-pressed="'+(step===k||(k==='torso'&&step==='legs'))+'" class="'+(step===k||(k==='torso'&&step==='legs')?'active':'')+'">'+labels[k]+'</button>').join('');el('characterTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>selectPart(b.dataset.partTab));
- el('guidedPrice').textContent=money(calcOrderPrice().total);el('cartTotalLabel').textContent=cart.length?'В корзине: '+money(cart.reduce((sum,item)=>sum+cartItemPrice(item).total,0)):'';el('studioPrev').disabled=flow===0;el('studioPrev').textContent='Назад';el('studioNext').textContent=flow===4?(editingCartItemId?'Сохранить изменения':'Добавить в корзину'):['Далее: герои','Далее: оформление','Далее: ваши детали','Посмотреть подарок'][flow];el('studioNext').disabled=flow===0&&!story&&!currentDraftStarted&&!editingCartItemId;
+ el('guidedPrice').textContent=money(calcOrderPrice().total);el('studioPrev').disabled=flow===0;el('studioPrev').textContent='Назад';el('studioNext').textContent=flow===4?(editingCartItemId?'Сохранить изменения':'Добавить в корзину'):['Далее: герои','Далее: оформление','Далее: ваши детали','Посмотреть подарок'][flow];el('studioNext').disabled=flow===0&&!story&&!currentDraftStarted&&!editingCartItemId;
  el('draftStatus').textContent=(storageFailed||window.miglikStorage.failed)?'Не удалось сохранить на устройстве':window.miglikStorage.saving?'Сохраняем…':'Сохранено на устройстве';el('undoBtn').disabled=!undo.length;document.body.dataset.flow=String(flow);document.body.dataset.builderStep=step;el('cartBadge')&&(el('cartBadge').textContent=cart.length);
  document.querySelectorAll('.edit-cancel').forEach(b=>b.remove());el('guidedWarnings').innerHTML='';if(window.miglikCatalogFailed){const p=document.createElement('p');p.className='warning';p.textContent='Не удалось загрузить полный каталог. Настройки сохранены. ';const b=document.createElement('button');b.type='button';b.textContent='Повторить';b.onclick=async()=>{window.miglikCatalogFailed=false;await loadCatalog();sync();};p.append(b);el('guidedWarnings').append(p);}if(editingCartItemId){const b=document.createElement('button');b.type='button';b.className='edit-cancel';b.textContent='Отменить изменения рамки';b.onclick=()=>{cancelCartEdit();sync();};el('editorBody').append(b);}
  el('previewName').textContent='Ваша рамка · '+frames.find(f=>f.id===frame)?.name+' см';document.querySelectorAll('.choice,.swatch-btn,.hair-cat,.acc-cat,.frame-choice,.frame-size-card,.frame-bg-choice').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('active'))));if(lastFlow!==flow){el('editorBody').scrollTop=0;lastFlow=flow;}
@@ -159,7 +159,7 @@ async function saveGuidedFrame(destination) {
   savingGuidedFrame = true;
   try {
     const hadEdit = !!editingCartItemId;
-    legacyAddCart();
+    const savedFrame = legacyAddCart();
     await window.miglikStorage.pending;
     if (hadEdit) restoreParkedDraft();
     else flow = 0;
@@ -168,7 +168,7 @@ async function saveGuidedFrame(destination) {
     if (window.miglikStorage.failed) {
       notify('Рамка в корзине, но не сохранена на устройстве. Не закрывайте страницу.');
     }
-    if (destination === 'checkout') openCompletionDialog(true, cart);
+    if (destination === 'checkout') openCompletionDialog(true, [savedFrame]);
     else cartModal.classList.add('open');
   } finally {
     savingGuidedFrame = false;

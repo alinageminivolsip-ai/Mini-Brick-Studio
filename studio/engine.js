@@ -617,6 +617,7 @@ function addCurrentFrameToCart(){
   resetCurrentFrameState();
   sync();
   window.scrollTo({top:0,behavior:'smooth'});
+  return item;
 }
 function removeCartItem(id){
   if(id===editingCartItemId){notify('Сначала сохраните или отмените изменения этой рамки.');return;}

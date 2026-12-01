@@ -3,11 +3,11 @@ window.miglikStudioReady = (async () => {
     './vendor/gsap.min.js',
     './gift-template-data.js?v=2',
     './gift-template.js?v=3',
-    './engine.js?v=checkout-cost',
+    './engine.js?v=current-frame',
     './completion.js?v=checkout-cost',
     './guided-model.js?v=ca6d1eaa54',
-    './guided.js?v=frame-backgrounds',
-    './simple.js?v=frame-backgrounds',
+    './guided.js?v=current-frame',
+    './simple.js?v=current-frame',
     './immersive.js?v=desktop-hero'
   ];
 
