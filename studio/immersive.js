@@ -1,4 +1,4 @@
-/* Mobile camera changes only the isolated hero preview. */
+/* The editor camera changes only the isolated hero preview. */
 const immersiveMobile = matchMedia('(max-width: 767px)');
 let immersiveEditing = false;
 const immersivePose = {zoom: 1, offset: 0};
@@ -53,7 +53,7 @@ function setImmersiveCamera(pose, motion = true, onComplete) {
 
 const immersiveOpen = simpleOpen;
 simpleOpen = function (category, part) {
-  if (immersiveMobile.matches && ['heroes', 'details'].includes(category)) {
+  if (['heroes', 'details'].includes(category)) {
     const entering = !immersiveEditing;
     immersiveEditing = true;
     immersiveOpen(category, part);
@@ -167,7 +167,7 @@ updateStudioChrome = function () {
     highlightedClothing = clothing;
     pulseClothing();
   }
-  const enabled = immersiveMobile.matches && immersiveEditing && flow === 1;
+  const enabled = immersiveEditing && flow === 1;
   document.body.classList.toggle('immersive-mobile', immersiveMobile.matches);
   document.body.classList.toggle('immersive-editing', enabled);
   immersiveDone.hidden = flow !== 1;
@@ -216,7 +216,6 @@ document.addEventListener('keydown', event => {
   }
 });
 immersiveMobile.addEventListener('change', () => {
-  immersiveEditing = false;
   updateStudioChrome();
   requestAnimationFrame(() => {applyFrameBoxSize(); renderFrame();});
 });

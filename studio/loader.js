@@ -1,13 +1,11 @@
-/* Open the editor only after every shipped image and local font has loaded. */
+/* Open the editor after the required preview assets and local fonts are ready. */
 (() => {
   const screen = document.getElementById('studioLoader');
   const app = document.querySelector('.app');
   const status = document.getElementById('loaderStatus');
   const track = screen.querySelector('.loader-track');
-  const started = performance.now();
   let finishing = false;
   app.inert = true;
-  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const deadline = (promise, ms = 60000) => new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Asset loading timed out')), ms);
     Promise.resolve(promise).then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
@@ -50,7 +48,6 @@
       clearTimeout(watchdog);
       try {
         status.textContent = 'Собираем каталог вашей истории';
-        await deadline(catalog);
         const sources = [...new Set(assets)];
         const fonts = [
           ['Onest', '16px Onest', 'Ваша история'],
@@ -77,19 +74,19 @@
         };
         update();
         // Limit concurrent requests and avoid retaining every decoded bitmap on phones.
-        await Promise.all(Array.from({ length: Math.min(6, tasks.length) }, async () => {
+        const preload = Promise.all(Array.from({ length: Math.min(6, tasks.length) }, async () => {
           while (cursor < tasks.length && !failed.length) {
             const index = cursor++;
             try { await deadline(tasks[index]()); completed++; update(); }
             catch (error) { failed.push(error); }
           }
         }));
+        const [, , initialized] = await Promise.all([deadline(catalog), preload, deadline(window.miglikStudioReady)]);
+        if (initialized === false) throw new Error('Editor startup failed');
         if (failed.length) throw failed[0];
-        await deadline(document.fonts.ready);
         await new Promise(resolve => requestAnimationFrame(resolve));
         const visible = [...document.querySelectorAll('#constructorView img')].filter(img => img.getClientRects().length && getComputedStyle(img).display !== 'none' && img.getAttribute('src'));
         await deadline(Promise.all(visible.map(decodeStable)));
-        await wait(Math.max(0, 1800 - (performance.now() - started)));
         finish();
       } catch (error) {
         console.error('MIGLIK preview assets:', error);

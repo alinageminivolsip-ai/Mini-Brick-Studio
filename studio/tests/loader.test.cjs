@@ -42,3 +42,21 @@ test('late loader fallback cannot unlock the app behind a newly opened modal',as
  for(const callback of f.timers.values())callback();
  assert.equal(f.app.inert,true);
 });
+
+test('preview assets load alongside the catalog while the editor stays locked until boot completes',async()=>{
+ const f=fixture();
+ let resolveCatalog, resolveBoot;
+ const catalog=new Promise(resolve=>{resolveCatalog=resolve;});
+ f.scope.window.miglikStudioReady=new Promise(resolve=>{resolveBoot=resolve;});
+ const done=f.scope.window.miglickLoading.ready(catalog,['preview.png']);
+ await flush();
+ assert.equal(f.images.length,1);
+ f.images[0].onload();
+ resolveCatalog();
+ await flush();
+ assert.equal(f.screen.classes.has('is-leaving'),false);
+ assert.equal(f.app.inert,true);
+ resolveBoot(true);
+ await done;
+ assert.equal(f.screen.classes.has('is-leaving'),true);
+});
