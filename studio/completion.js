@@ -12,29 +12,34 @@ function completionBreakdown(items) {
     return sum;
   }, { frames: 0, figures: 0, options: 0, total: 0 });
 }
-function completionOptionLabels(items) {
-  const counts = { prints: 0, accessories: 0, outfits: 0, backgrounds: 0, notes: 0 };
-  items.forEach(item => {
-    if(item.frameBgData) counts.backgrounds++;
-    item.people.forEach(person => {
-      if(person.print) counts.prints++;
-      if(person.rightAccessory || person.leftAccessory || getBoardAccessory(person) || getCenterAccessory(person)) counts.accessories++;
-      if(getOutfitAccessory(person)) counts.outfits++;
-      if(person.note?.trim()) counts.notes++;
-    });
-  });
-  return [['Принты', counts.prints], ['Аксессуары', counts.accessories], ['Костюмы', counts.outfits], ['Свой фон', counts.backgrounds]].filter(([,count]) => count).map(([label,count]) => `${label}: ${count}`);
+function completionOptions(items) {
+  const counts = { prints:0, accessories:0, outfits:0, backgrounds:0 };
+  for (const item of items) {
+    if (item.frameBgData) counts.backgrounds++;
+    for (const person of item.people) {
+      if (person.print) counts.prints++;
+      if (person.rightAccessory || person.leftAccessory || getBoardAccessory(person) || getCenterAccessory(person)) counts.accessories++;
+      if (getOutfitAccessory(person)) counts.outfits++;
+    }
+  }
+  return [
+    ['Принты', counts.prints, PRICING.printSurcharge],
+    ['Аксессуары', counts.accessories, PRICING.accessorySurcharge],
+    ['Костюмы', counts.outfits, PRICING.outfitSurcharge],
+    ['Свой фон', counts.backgrounds, PRICING.customBgSurcharge]
+  ].filter(([, count]) => count);
 }
 function renderCompletionSummary(items) {
   const breakdown = completionBreakdown(items);
-  const options = completionOptionLabels(items);
+  const options = completionOptions(items);
+  const figures = items.reduce((sum,item) => sum + item.people.length, 0);
   const specs = items.map((item, index) => {
     const definition = frames.find(value => value.id === item.frame);
     const color = item.frame.startsWith('black') ? 'Чёрная' : 'Белая';
     return `<div><dt>${items.length > 1 ? `Рамка ${index + 1}` : 'Размер и цвет'}</dt><dd>${escapeHTML(definition?.name || '')} см · ${color.toLowerCase()}</dd></div>`;
   });
-  specs.push(`<div><dt>Фигурки</dt><dd>${items.reduce((sum,item) => sum + item.people.length, 0)}</dd></div>`);
-  specs.push(`<div><dt>Дополнительные опции</dt><dd>${escapeHTML(options.join(' · ') || 'Без дополнительных опций')}</dd></div>`);
+  specs.push(`<div><dt>Фигурки</dt><dd>${figures}</dd></div>`);
+  specs.push(`<div><dt>Дополнительные опции</dt><dd>${escapeHTML(options.map(([label,count]) => label + ': ' + count).join(' · ') || 'Без дополнительных опций')}</dd></div>`);
   const backgrounds = items.map(item => item.frameBgData ? 'Ваше изображение' : getFramePresetBackground(item.framePresetBg, frames.find(value => value.id === item.frame)?.m)?.name || 'Без фона');
   specs.push(`<div><dt>Фон</dt><dd>${escapeHTML([...new Set(backgrounds)].join(' · '))}</dd></div>`);
   completionEl('completionSpecs').innerHTML = specs.join('');
@@ -45,6 +50,13 @@ function renderCompletionSummary(items) {
   completionEl('completionPersonal').textContent = ['Ваши герои: ' + names.join(', '), inscriptions.length ? 'Надписи: ' + inscriptions.map(text => `«${text}»`).join(', ') : '', items.some(item => item.people.some(person => person.note?.trim())) ? 'Комментарии к героям включены в детали заказа.' : ''].filter(Boolean).join('\n');
   completionEl('completionPriceRows').innerHTML = [['Рамка' + (items.length > 1 ? ' ('+items.length+')' : ''), breakdown.frames], ['Фигурки', breakdown.figures], ['Дополнительные опции', breakdown.options]].map(([label,value]) => `<div><span>${label}</span><span>${completionMoney(value)}</span></div>`).join('');
   completionEl('priceValue').textContent = completionMoney(breakdown.total);
+  const rows = [
+    ['Рамки', items.length, breakdown.frames],
+    ['Фигурки', figures, breakdown.figures],
+    ...options.map(([label,count,rate]) => [label,count,count * rate])
+  ];
+  completionEl('checkoutPriceRows').innerHTML = rows.filter(([, count]) => count)
+    .map(([label,count,value]) => `<div><dt>${label} <small>× ${count}</small></dt><dd>${completionMoney(value)}</dd></div>`).join('');
   completionEl('checkoutTotal').textContent = completionMoney(breakdown.total);
   completionEl('shareFrameLabel').hidden = items.length < 2;
   completionEl('shareFrameSelect').innerHTML = items.map((_,index) => `<option value="${index}">Рамка ${index + 1}</option>`).join('');
@@ -62,7 +74,7 @@ function refreshCompletionFrames() {
   completionEl('downloadOrderImg').hidden = false;
   completionEl('shareExportStatus').textContent = '';
   completionEl('copyOrderText').classList.remove('done');
-  completionEl('copyOrderText').textContent = 'Скопировать детали заказа';
+  completionEl('copyOrderText').textContent = 'Скопировать заказ';
   renderCompletionSummary(currentOrderFrames);
   orderTextarea.value = hasFrames ? orderFullText(currentOrderFrames) : '';
   completionRawImages = [];
@@ -173,12 +185,14 @@ async function renderCompletionPreviews() {
 function showCompletionCheckout(show) {
   if(completionRendering || (show && !currentOrderFrames.length)) return;
   orderModal.classList.toggle('is-checkout', show);
+  completionEl('completionTitle').textContent = show ? 'Оформление заказа' : 'Ваши рамки';
+  orderTextarea.hidden = true;
   completionEl('orderReviewPanel').hidden = show;
   completionEl('orderReviewActions').hidden = show;
   completionEl('orderCheckoutPanel').hidden = !show;
   completionEl('orderCheckoutActions').hidden = !show;
   completionEl('completionBody').scrollTop = 0;
-  if(show) { renderPaymentMethods(); orderTextarea.value = orderFullText(currentOrderFrames); completionEl('checkoutHeading').focus(); }
+  if(show) { renderPaymentMethods(); orderTextarea.value = orderFullText(currentOrderFrames); completionEl('completionTitle').focus({preventScroll:true}); }
   else {
     if (!completionRawImages.length) renderCompletionPreviews();
     completionEl('returnToEditor').focus();
@@ -202,11 +216,14 @@ function openCompletionDialog(startAtCheckout = false, frames = orderFrames()) {
   completionEl('downloadReadyCard').hidden = true;
   completionEl('downloadReadyCard').removeAttribute('href');
   completionEl('copyOrderText').classList.remove('done');
+  completionEl('copyOrderText').textContent = 'Скопировать заказ';
   completionEl('orderReviewPanel').hidden = false;
   completionEl('orderReviewActions').hidden = false;
   completionEl('orderCheckoutPanel').hidden = true;
   completionEl('orderCheckoutActions').hidden = true;
   orderModal.classList.remove('is-closing', 'is-checkout');
+  completionEl('completionTitle').textContent = 'Ваши рамки';
+  orderTextarea.hidden = true;
   orderModal.classList.add('open');
   completionEl('completionBody').scrollTop = 0;
   if (startAtCheckout) return showCompletionCheckout(true);

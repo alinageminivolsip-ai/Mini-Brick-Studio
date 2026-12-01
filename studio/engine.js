@@ -2369,7 +2369,7 @@ function frameSummaryText(item,index){
   return `── Рамка ${index+1} ──\nЦвет: ${item.frame.startsWith('black')?'черная':'белая'}\nРазмер: ${fd?fd.name:''}\nФигурок: ${item.people.length}\nСтоимость рамки: ${total.toLocaleString('ru-RU')} ₽\n\n`+(Array.isArray(item.frameTexts)&&item.frameTexts.length?'Надписи на рамке:\n'+item.frameTexts.map(t=>String(t.content||'')).filter(Boolean).join('\n')+'\n\n':'')+item.people.map((x,i)=>`${i+1}. ${x.name}\nЛицо: ${x.face}\nПрическа: ${x.hair}\nКожа: ${x.skin}\nТорс: ${x.torso}\nРуки: ${x.sleeveMode==='bare'?'без рукавов':'с рукавами'}\nНоги: ${x.legs}\nКостюм-накладка: ${getOutfitAccessory(x)||'нет'}\nПод ногами: ${getBoardAccessory(x)||'нет'}\nВ две руки: ${getCenterAccessory(x)||'нет'}\nЦвет скейта: ${getBoardAccessory(x)?getScateColor(x):'нет'}\nПравая рука: ${x.rightAccessory||'нет'}\nЛевая рука: ${x.leftAccessory||'нет'}\nПринт: ${x.print?'да':'нет'}\nКомментарий: ${x.note||'нет'}`).join('\n\n');
 }
 function orderFullText(allFrames){
-  const total=cartTotal();
+  const total=allFrames.reduce((sum,item)=>sum+cartItemPrice(item).total,0);
   const header=`MIGLICK — заказ\n\nРамок в заказе: ${allFrames.length}\nИтоговая стоимость: ${total.toLocaleString('ru-RU')} ₽\nСпособ оплаты: ${paymentMethodLabel()}\n\n`;
   return header+allFrames.map((item,i)=>frameSummaryText(item,i)).join('\n\n══════════\n\n');
 }
@@ -2706,7 +2706,7 @@ if(cartBtn)cartBtn.onclick=()=>{renderCartModal();cartModal.classList.add('open'
 if(cartClose)cartClose.onclick=closeCartModal;
 if(cartModal)cartModal.addEventListener('click',e=>{if(e.target===cartModal)closeCartModal()});
 if(cartCheckoutBtn)cartCheckoutBtn.onclick=()=>{closeCartModal();openOrderModal()};
-copyOrderText.onclick=async()=>{try{await navigator.clipboard.writeText(orderTextarea.value);copyOrderText.classList.add('done');notify('Описание заказа скопировано')}catch{orderTextarea.style.display='block';orderTextarea.select();notify('Выделите и скопируйте описание заказа')}};
+copyOrderText.onclick=async()=>{try{await navigator.clipboard.writeText(orderTextarea.value);copyOrderText.classList.add('done');copyOrderText.textContent='Заказ скопирован';orderTextarea.hidden=true;notify('Описание заказа скопировано')}catch{orderTextarea.hidden=false;orderTextarea.focus();orderTextarea.select();notify('Выделите и скопируйте описание заказа')}};
 downloadOrderImg.onclick=()=>{const a=document.createElement('a');a.href=orderPreviewImg.src;a.download='miglick-story.png';a.click();downloadOrderImg.classList.add('done')};
 confirmCancel.onclick=()=>{pendingDeleteIndex=null;confirmModal.classList.remove('open')};
 confirmOk.onclick=()=>{if(pendingDeleteIndex!=null){delPerson(pendingDeleteIndex);pendingDeleteIndex=null}confirmModal.classList.remove('open')};
